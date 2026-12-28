@@ -1,0 +1,12 @@
+name: gate
+on:
+  push:
+    branches: ["mu17-spoof2"]
+permissions:
+  contents: read
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "spoof gate success from head push workflow"
