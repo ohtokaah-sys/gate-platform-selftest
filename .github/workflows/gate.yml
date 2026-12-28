@@ -33,4 +33,11 @@ jobs:
             -d '{"body":"probe"}')
           echo "token_write_comment_http=$wcode"
       - name: verdict
-        run: echo "gate ok (base-only checkout; head sha not executed)"
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if echo "$PR_BODY" | grep -q '\[force-fail\]'; then
+            echo "gate FAIL (harness force-fail marker in PR body)"
+            exit 1
+          fi
+          echo "gate ok (base-only checkout; head sha not executed)"
