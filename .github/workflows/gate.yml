@@ -1,0 +1,36 @@
+name: gate
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout base only
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: inspect head as data + token scope probe
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+        run: |
+          echo "base=${{ github.event.pull_request.base.sha }}"
+          echo "head_as_data=$HEAD_SHA"
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            "$GITHUB_API_URL/repos/${{ github.repository }}/pulls/$PR_NUM")
+          echo "token_read_pr_http=$code"
+          wcode=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/${{ github.repository }}/issues/$PR_NUM/comments" \
+            -d '{"body":"probe"}')
+          echo "token_write_comment_http=$wcode"
+      - name: verdict
+        run: echo "gate ok (base-only checkout; head sha not executed)"
